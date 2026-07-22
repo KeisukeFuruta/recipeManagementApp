@@ -1,0 +1,119 @@
+<script setup>
+import { computed, reactive } from 'vue'
+import { useRouter } from 'vue-router'
+import { mockCategories, mockRecipes } from '../data/mockRecipes'
+import BottomNav from '../components/BottomNav.vue'
+
+const props = defineProps({ id: { type: String, default: null } })
+const router = useRouter()
+
+const isEdit = computed(() => props.id !== null)
+const existing = computed(() => mockRecipes.find((r) => String(r.id) === props.id))
+
+const form = reactive(
+  existing.value
+    ? {
+        title: existing.value.title,
+        sourceUrl: existing.value.sourceUrl,
+        category: existing.value.category,
+        cookingTime: existing.value.cookingTime,
+        servings: existing.value.servings,
+        description: existing.value.description,
+        originType: existing.value.originType,
+        ingredients: existing.value.ingredients.map((i) => ({ ...i })),
+        steps: existing.value.steps,
+      }
+    : {
+        title: '',
+        sourceUrl: '',
+        category: null,
+        cookingTime: null,
+        servings: null,
+        description: '',
+        originType: 'own',
+        ingredients: [{ name: '', quantity: '' }],
+        steps: '',
+      },
+)
+
+function addIngredient() {
+  form.ingredients.push({ name: '', quantity: '' })
+}
+
+function removeIngredient(index) {
+  form.ingredients.splice(index, 1)
+}
+
+function save() {
+  // バックエンド未実装のため、保存は行わず一覧に戻るのみ。
+  router.push(isEdit.value ? { name: 'recipe-detail', params: { id: props.id } } : { name: 'recipe-list' })
+}
+</script>
+
+<template>
+  <v-app-bar flat color="primary">
+    <v-btn icon="mdi-arrow-left" @click="router.back()" />
+    <v-app-bar-title>{{ isEdit ? 'レシピ編集' : '新規レシピ作成' }}</v-app-bar-title>
+  </v-app-bar>
+
+  <v-main>
+    <v-container>
+      <v-btn-toggle v-model="form.originType" mandatory divided class="mb-4" color="primary">
+        <v-btn value="own">自作</v-btn>
+        <v-btn value="url">URL保存</v-btn>
+      </v-btn-toggle>
+
+      <v-form @submit.prevent="save">
+        <v-text-field v-model="form.title" label="タイトル" variant="outlined" density="comfortable" required class="mb-2" />
+
+        <v-text-field
+          v-if="form.originType === 'url'"
+          v-model="form.sourceUrl"
+          label="参照元URL"
+          variant="outlined"
+          density="comfortable"
+          required
+          class="mb-2"
+        />
+
+        <v-file-input label="画像" variant="outlined" density="comfortable" prepend-icon="mdi-camera" class="mb-2" />
+
+        <v-select
+          v-model="form.category"
+          :items="mockCategories"
+          label="カテゴリ"
+          variant="outlined"
+          density="comfortable"
+          required
+          class="mb-2"
+        />
+
+        <div class="d-flex ga-2 mb-2">
+          <v-text-field v-model.number="form.cookingTime" type="number" label="調理時間（分）" variant="outlined" density="comfortable" />
+          <v-text-field v-model.number="form.servings" type="number" label="人数分" variant="outlined" density="comfortable" />
+        </div>
+
+        <v-textarea v-model="form.description" label="説明" variant="outlined" density="comfortable" rows="2" class="mb-2" />
+
+        <div class="text-subtitle-1 font-weight-bold mb-1">
+          材料<span v-if="form.originType === 'url'" class="text-caption text-medium-emphasis">（任意）</span>
+        </div>
+        <div v-for="(ingredient, i) in form.ingredients" :key="i" class="d-flex ga-2 mb-2 align-center">
+          <v-text-field v-model="ingredient.name" label="材料名" variant="outlined" density="compact" hide-details />
+          <v-text-field v-model="ingredient.quantity" label="分量" variant="outlined" density="compact" hide-details />
+          <v-btn icon="mdi-close" variant="text" size="small" @click="removeIngredient(i)" />
+        </div>
+        <v-btn prepend-icon="mdi-plus" variant="text" class="mb-4" @click="addIngredient">材料を追加</v-btn>
+
+        <div class="text-subtitle-1 font-weight-bold mb-1">
+          作り方<span v-if="form.originType === 'url'" class="text-caption text-medium-emphasis">（任意・改行区切り）</span>
+        </div>
+        <v-textarea v-model="form.steps" variant="outlined" density="comfortable" rows="4" class="mb-4" />
+
+        <v-btn type="submit" color="primary" block size="large">保存する</v-btn>
+      </v-form>
+    </v-container>
+  </v-main>
+
+  <BottomNav />
+</template>

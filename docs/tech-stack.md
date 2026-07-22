@@ -30,6 +30,8 @@
 | DB | MySQL（AWS RDS） |
 | 画像保存 | AWS S3 |
 
+- ローカル開発時（AWS未接続の間）はDjango標準の`FileSystemStorage`でPC上の`media/`フォルダに保存し、AWS接続後は`django-storages`経由でS3に切り替える想定（`DEFAULT_FILE_STORAGE`を環境変数で切り替え）。DB側の`image_url`カラムはどちらの場合も保存先パスを保持するだけで、テーブル構造は変わらない。
+
 ## ポート定義（開発環境）
 
 | サービス | ポート |

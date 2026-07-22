@@ -49,7 +49,7 @@ services:
       MYSQL_PASSWORD: recipe_app
       MYSQL_ROOT_PASSWORD: root
     ports:
-      - "3306:3306"
+      - "3307:3306"
     volumes:
       - mysql_data:/var/lib/mysql
 
@@ -81,9 +81,18 @@ django-cors-headers
 django-storages
 boto3
 mysqlclient
+Pillow
 ```
 
-`mysqlclient`はビルドにMySQLのクライアントライブラリを要求する（Macは`brew install mysql-client`が必要な場合がある）。インストールで詰まる場合はピュアPython実装の`PyMySQL`への切り替えを検討する。
+`mysqlclient`はビルドにMySQLのクライアントライブラリを要求する。Macでは以下が必要（実際に発生したエラーを踏まえた手順）:
+
+```bash
+brew install mysql-client pkg-config
+export PKG_CONFIG_PATH="/opt/homebrew/opt/mysql-client/lib/pkgconfig"
+pip install mysqlclient
+```
+
+`Pillow`は`ImageField`（画像アップロード用モデルフィールド）を使うために必須。
 
 ### 3. 環境変数（.env）
 
@@ -97,7 +106,7 @@ DB_NAME=recipe_app
 DB_USER=recipe_app
 DB_PASSWORD=recipe_app
 DB_HOST=127.0.0.1
-DB_PORT=3306
+DB_PORT=3307
 
 # true: S3(django-storages)を使用 / false: ローカルmedia/フォルダ(FileSystemStorage)を使用
 USE_S3=False
@@ -139,5 +148,12 @@ CORS_ALLOWED_ORIGINS = [
 
 ## 未確定・今後の検討事項
 
-- `mysqlclient`のインストールで環境依存の問題が出た場合の`PyMySQL`への切り替え判断は実装時に決定
 - 本番（AWS RDS）向けの環境変数値・シークレット管理方法（AWS Secrets Manager等）は、[要件定義](requirements.md)の方針通り「AWS構成は意図的に最後に着手する」ため、AWS接続フェーズで別途検討する
+
+## 実装時の変更点（v1実装時に確定した内容）
+
+- `mysqlclient`のビルドには`brew install mysql-client pkg-config`＋`PKG_CONFIG_PATH`設定が必要だった（上記手順に反映済み）。`PyMySQL`への切り替えは不要だった
+- ローカルに別のMySQL（Homebrew等）が既に3306番ポートで稼働している場合に備え、Docker側のホストポートは3307にマッピングしている（コンテナ内部は3306のまま）。[技術スタック](tech-stack.md)参照
+- `ImageField`使用のため`Pillow`を追加（上記`requirements.txt`に反映済み）
+- カテゴリのseedデータはdata migrationではなく`recipes/fixtures/categories_seed.json`のfixtureとして実装し、`loaddata`で投入する方式にした
+- 404エラーのレスポンスをAPI設計書の例（`{"detail": "見つかりませんでした。"}`）に合わせるため、DRFのデフォルト例外ハンドラを`recipes/exceptions.py`でラップしている

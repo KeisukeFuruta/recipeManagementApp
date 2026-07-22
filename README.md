@@ -38,9 +38,9 @@ AIコース（スクール）の課題として、要件定義・設計・実装
 2. ~~画面のワイヤーフレームを作る~~ → [ワイヤーフレーム](docs/wireframes.md)として完了
 3. ~~技術スタック（フロントエンド・バックエンドのフレームワーク）を選定する~~ → [技術スタック](docs/tech-stack.md)として完了
 4. ~~フロントエンドの実装（ダミーデータで画面イメージを確認。バックエンド未接続）~~ → 完了
-5. バックエンド設計ドキュメント（画面遷移図・API設計等）の作成 ← 今ここ
-6. バックエンドのプロジェクトセットアップ・API実装（Django + DRF）
-7. フロントエンドとバックエンドの接続（ダミーデータを実データに置き換え）
+5. ~~バックエンド設計ドキュメント（画面遷移図・API設計等）の作成~~ → 完了
+6. ~~バックエンドのプロジェクトセットアップ・API実装（Django + DRF）~~ → 完了（`backend/`）
+7. フロントエンドとバックエンドの接続（ダミーデータを実データに置き換え） ← 今ここ
 8. AWS構成（RDS・S3・デプロイ方法）の設計・接続（意図的に最後に着手する方針）
 
 ## セットアップ（フロントエンド）
@@ -52,6 +52,23 @@ npm run dev
 ```
 
 `http://localhost:5173` で起動する（ポートは[技術スタック](docs/tech-stack.md)参照）。バックエンド未接続のため、表示されるレシピは`frontend/src/data/mockRecipes.js`のダミーデータ。
+
+## セットアップ（バックエンド）
+
+手順の詳細は[バックエンド環境構築手順](docs/backend-setup.md)を参照。
+
+```
+cd backend
+docker compose up -d          # ローカルMySQL起動
+python3.12 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py loaddata categories_seed
+python manage.py runserver 0.0.0.0:8000
+```
+
+`http://localhost:8000/api/` でAPIが起動する。
 
 ## ドキュメント
 

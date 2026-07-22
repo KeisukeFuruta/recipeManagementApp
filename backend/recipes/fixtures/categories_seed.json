@@ -1,0 +1,27 @@
+[
+  {
+    "model": "recipes.category",
+    "pk": 1,
+    "fields": { "name": "和食" }
+  },
+  {
+    "model": "recipes.category",
+    "pk": 2,
+    "fields": { "name": "洋食" }
+  },
+  {
+    "model": "recipes.category",
+    "pk": 3,
+    "fields": { "name": "中華" }
+  },
+  {
+    "model": "recipes.category",
+    "pk": 4,
+    "fields": { "name": "麺類" }
+  },
+  {
+    "model": "recipes.category",
+    "pk": 5,
+    "fields": { "name": "デザート" }
+  }
+]

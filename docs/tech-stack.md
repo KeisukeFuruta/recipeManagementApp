@@ -21,7 +21,7 @@
 | 言語 | Python |
 | フレームワーク | Django + Django REST Framework（REST API構築用） |
 | O/R マッパー | Django ORM |
-| 画像アップロード連携 | django-storages + boto3（S3への保存） |
+| 画像アップロード連携 | django-storages + boto3（`USE_S3=True`でS3保存に切り替え可能。v1では未使用、下記参照） |
 
 ## データベース・ストレージ
 

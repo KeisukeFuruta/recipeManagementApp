@@ -17,6 +17,12 @@ AIコース（スクール）の課題として、要件定義・設計・実装
 
 詳細は[要件定義](docs/requirements.md)を参照。
 
+## デモ
+
+新規レシピ作成（自作）の操作イメージです。
+
+https://github.com/KeisukeFuruta/recipeManagementApp/raw/main/docs/media/recipe-create-demo.mp4
+
 ## 技術スタック
 
 | レイヤー | 技術 |

@@ -83,7 +83,7 @@ DRFの`PageNumberPagination`標準形式、`page_size=20`。
 | `search` | `?search=カレー` | タイトルの部分一致検索 |
 | `category` | `?category=1` | カテゴリID（`categories.id`）での絞り込み |
 | `favorite` | `?favorite=true` | `true`のときお気に入り（`is_favorite=true`）のみ返す |
-| `ordering` | `?ordering=-created_at` | `created_at`（登録日昇順）/ `-created_at`（登録日降順・デフォルト）/ `title`（タイトル昇順） |
+| `ordering` | `?ordering=-created_at` | `created_at`（登録日昇順）/ `-created_at`（登録日降順・デフォルト） |
 | `page` | `?page=2` | ページ番号 |
 
 複数パラメータは組み合わせ可能（例: `?favorite=true&category=1&ordering=title`）。
@@ -174,4 +174,4 @@ is_favorite=false
 ## 未確定・今後の検討事項
 
 - カテゴリ管理用の画面（一覧・追加・編集UI）は[画面遷移図](screen-transition.md)に含まれていない。v1はDjango管理画面またはAPIを直接叩く運用とし、専用画面が必要になればv2で検討
-- `ordering`に指定できる値（`created_at` / `-created_at` / `title`）はDRFの`OrderingFilter`実装時に`ordering_fields`として明示的に許可リスト化する
+- `ordering`に指定できる値（`created_at` / `-created_at`）はDRFの`OrderingFilter`実装時に`ordering_fields`として明示的に許可リスト化する。タイトル順は要件定義の「含めないもの」を参照（読み仮名データがないため見送り）

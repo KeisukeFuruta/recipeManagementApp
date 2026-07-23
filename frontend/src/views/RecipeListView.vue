@@ -5,6 +5,7 @@ import { fetchCategories } from '../api/categories'
 import { fetchRecipes, toggleRecipeFavorite } from '../api/recipes'
 import { resolveMediaUrl } from '../api/client'
 import { getCategoryTheme } from '../utils/categoryTheme'
+import AppHeader from '../components/AppHeader.vue'
 import BottomNav from '../components/BottomNav.vue'
 
 const route = useRoute()
@@ -13,6 +14,11 @@ const router = useRouter()
 const search = ref('')
 const category = ref(null)
 const tab = ref(route.query.favorite === 'true' ? 'favorite' : 'all')
+const ordering = ref('-created_at')
+const orderingOptions = [
+  { title: '登録日が新しい順', value: '-created_at' },
+  { title: '登録日が古い順', value: 'created_at' },
+]
 
 const categories = ref([])
 const recipes = ref([])
@@ -39,6 +45,7 @@ async function loadRecipes() {
       search: search.value,
       categoryId: category.value,
       favorite: tab.value === 'favorite',
+      ordering: ordering.value,
       page: page.value,
     })
     recipes.value = data.results
@@ -63,7 +70,7 @@ watch(search, () => {
   debounceTimer = setTimeout(resetPageAndLoad, 300)
 })
 
-watch([category, tab], resetPageAndLoad)
+watch([category, tab, ordering], resetPageAndLoad)
 watch(page, loadRecipes)
 
 onMounted(async () => {
@@ -83,9 +90,7 @@ async function toggleFavorite(recipe) {
 </script>
 
 <template>
-  <v-app-bar flat color="primary">
-    <v-app-bar-title>レシピ管理</v-app-bar-title>
-  </v-app-bar>
+  <AppHeader title="レシピ管理" />
 
   <v-main>
     <v-container>
@@ -99,18 +104,29 @@ async function toggleFavorite(recipe) {
         clearable
         class="mb-3"
       />
-      <v-select
-        v-model="category"
-        :items="categories"
-        item-title="name"
-        item-value="id"
-        label="カテゴリ"
-        density="comfortable"
-        variant="outlined"
-        hide-details
-        clearable
-        class="mb-3"
-      />
+      <div class="d-flex ga-2 mb-3">
+        <v-select
+          v-model="category"
+          :items="categories"
+          item-title="name"
+          item-value="id"
+          label="カテゴリ"
+          density="comfortable"
+          variant="outlined"
+          hide-details
+          clearable
+          class="flex-grow-1"
+        />
+        <v-select
+          v-model="ordering"
+          :items="orderingOptions"
+          label="並べ替え"
+          density="comfortable"
+          variant="outlined"
+          hide-details
+          class="flex-grow-1"
+        />
+      </div>
 
       <v-tabs v-model="tab" grow class="mb-3">
         <v-tab value="all">すべて</v-tab>

@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { fetchCategories } from '../api/categories'
 import { buildRecipeFormData, createRecipe, fetchRecipe, updateRecipe } from '../api/recipes'
 import { ApiError, resolveMediaUrl } from '../api/client'
+import AppHeader from '../components/AppHeader.vue'
 import BottomNav from '../components/BottomNav.vue'
 
 const props = defineProps({ id: { type: String, default: null } })
@@ -88,10 +89,11 @@ async function save() {
 </script>
 
 <template>
-  <v-app-bar flat color="primary">
-    <v-btn icon="mdi-arrow-left" @click="router.back()" />
-    <v-app-bar-title>{{ isEdit ? 'レシピ編集' : '新規レシピ作成' }}</v-app-bar-title>
-  </v-app-bar>
+  <AppHeader :title="isEdit ? 'レシピ編集' : '新規レシピ作成'">
+    <template #leading>
+      <v-btn icon="mdi-arrow-left" @click="router.back()" />
+    </template>
+  </AppHeader>
 
   <v-main>
     <v-container>

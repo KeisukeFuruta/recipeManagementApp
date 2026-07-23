@@ -10,4 +10,18 @@ export default createVuetify({
   icons: {
     defaultSet: 'mdi',
   },
+  theme: {
+    defaultTheme: 'warm',
+    themes: {
+      warm: {
+        dark: false,
+        colors: {
+          primary: '#FF8A65',
+          'primary-darken-1': '#F4511E',
+          secondary: '#FFCC80',
+          background: '#FFF8F1',
+        },
+      },
+    },
+  },
 })

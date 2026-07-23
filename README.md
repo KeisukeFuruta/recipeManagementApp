@@ -21,7 +21,7 @@ AIコース（スクール）の課題として、要件定義・設計・実装
 
 新規レシピ作成（自作）の操作イメージです。
 
-https://github.com/KeisukeFuruta/recipeManagementApp/raw/main/docs/media/recipe-create-demo.mp4
+![新規レシピ作成のデモ](docs/media/recipe-create-demo.gif)
 
 ## 技術スタック
 

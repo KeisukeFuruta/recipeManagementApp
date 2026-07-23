@@ -27,10 +27,10 @@
 
 | 項目 | 技術 |
 |---|---|
-| DB | MySQL（AWS RDS） |
-| 画像保存 | AWS S3 |
+| DB | MySQL（v1のAWS構成ではEC2内のDockerコンテナで運用。詳細は[AWSインフラ構成](aws-infra-design.md)参照） |
+| 画像保存 | EC2ローカルディスク（`FileSystemStorage`のまま本番運用。詳細は[AWSインフラ構成](aws-infra-design.md)参照） |
 
-- ローカル開発時（AWS未接続の間）はDjango標準の`FileSystemStorage`でPC上の`media/`フォルダに保存し、AWS接続後は`django-storages`経由でS3に切り替える想定（`DEFAULT_FILE_STORAGE`を環境変数で切り替え）。DB側の`image_url`カラムはどちらの場合も保存先パスを保持するだけで、テーブル構造は変わらない。
+- ローカル開発・v1の本番環境ともにDjango標準の`FileSystemStorage`で`media/`フォルダに保存する。`django-storages`＋S3への切り替えは`USE_S3`環境変数で対応できるように実装済みだが、v1では無料枠を優先しRDS・S3は使わない方針とした（経緯は[AWSインフラ構成](aws-infra-design.md)参照）。DB側の`image_url`カラムはどちらの場合も保存先パスを保持するだけで、テーブル構造は変わらない。
 
 ## ポート定義（開発環境）
 

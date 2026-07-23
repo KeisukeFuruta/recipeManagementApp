@@ -1,0 +1,4 @@
+# 本番環境の機密情報
+.env.prod
+
+.DS_Store

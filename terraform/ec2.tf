@@ -1,19 +1,3 @@
-# 最新のAmazon Linux 2023 AMIを自動取得
-data "aws_ami" "amazon_linux_2023" {
-  most_recent = true
-  owners      = ["amazon"]
-
-  filter {
-    name   = "name"
-    values = ["al2023-ami-*-x86_64"]
-  }
-
-  filter {
-    name   = "virtualization-type"
-    values = ["hvm"]
-  }
-}
-
 # SSH接続用のキーペアを自動生成
 resource "tls_private_key" "main" {
   algorithm = "RSA"
@@ -38,7 +22,10 @@ resource "aws_key_pair" "main" {
 #   Nginx・Django・MySQLの3コンテナ（docker-compose.prod.yml、未作成）は今後のアプリデプロイ作業で用意する。
 #   ここではDocker・Docker Composeの導入とリポジトリのcloneまでを起動時に行う。
 resource "aws_instance" "main" {
-  ami                    = data.aws_ami.amazon_linux_2023.id
+  # Amazon Linux 2023 AMI（ap-northeast-1）。IDを固定し、最新版を自動取得するdata sourceは使わない。
+  # data sourceでmost_recent = trueにしていると、新しいAMIが公開されるたびに次のterraform applyで
+  # インスタンスが強制的に置き換えられ、EBSのデータ（MySQL・アップロード画像）が失われるため
+  ami                    = "ami-0e04743e8e9c72c4a"
   instance_type          = "t3.micro" # 無料枠対象（docs/aws-infra-design.md参照。このAWSアカウントではt2.microは対象外だった）
   key_name               = aws_key_pair.main.key_name
   vpc_security_group_ids = [aws_security_group.ec2.id]
@@ -77,9 +64,12 @@ echo "=== セットアップ完了（Docker導入・repo cloneのみ。アプリ
 }
 
 # Elastic IP（再起動してもIPが変わらないように固定する）
-resource "aws_eip" "main" {
-  instance = aws_instance.main.id
-  domain   = "vpc"
-
-  tags = { Name = "${var.project_name}-eip" }
-}
+# ※ コスト一時停止のため無効化中（2026-07-24）。EC2停止中もEIPを保持すると課金対象になるため解放した。
+#   再開する場合はこのブロックのコメントを外し、outputs.tfも合わせて戻してterraform applyする
+#   （再割り当てにより、再開後のパブリックIPは変わる点に注意。security groupのIP許可設定は影響を受けない）
+# resource "aws_eip" "main" {
+#   instance = aws_instance.main.id
+#   domain   = "vpc"
+#
+#   tags = { Name = "${var.project_name}-eip" }
+# }

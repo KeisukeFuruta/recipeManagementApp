@@ -1,21 +1,43 @@
 <script setup>
-import { computed } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { mockRecipes } from '../data/mockRecipes'
+import { deleteRecipe, fetchRecipe, toggleRecipeFavorite } from '../api/recipes'
+import { resolveMediaUrl } from '../api/client'
 import { getCategoryTheme } from '../utils/categoryTheme'
 import BottomNav from '../components/BottomNav.vue'
 
 const props = defineProps({ id: { type: String, required: true } })
 const router = useRouter()
 
-const recipe = computed(() => mockRecipes.find((r) => String(r.id) === props.id))
+const recipe = ref(null)
+const notFound = ref(false)
 
-function toggleFavorite() {
-  if (recipe.value) recipe.value.isFavorite = !recipe.value.isFavorite
+async function load() {
+  notFound.value = false
+  recipe.value = null
+  try {
+    recipe.value = await fetchRecipe(props.id)
+  } catch (e) {
+    notFound.value = true
+  }
 }
 
-function remove() {
+onMounted(load)
+watch(() => props.id, load)
+
+async function toggleFavorite() {
+  const next = !recipe.value.is_favorite
+  recipe.value.is_favorite = next
+  try {
+    await toggleRecipeFavorite(recipe.value.id, next)
+  } catch (e) {
+    recipe.value.is_favorite = !next
+  }
+}
+
+async function remove() {
   if (confirm(`「${recipe.value.title}」を削除しますか？`)) {
+    await deleteRecipe(recipe.value.id)
     router.push({ name: 'recipe-list' })
   }
 }
@@ -26,30 +48,30 @@ function remove() {
     <v-app-bar flat color="primary">
       <v-btn icon="mdi-arrow-left" @click="router.push({ name: 'recipe-list' })" />
       <v-app-bar-title>{{ recipe.title }}</v-app-bar-title>
-      <v-btn :icon="recipe.isFavorite ? 'mdi-heart' : 'mdi-heart-outline'" @click="toggleFavorite" />
+      <v-btn :icon="recipe.is_favorite ? 'mdi-heart' : 'mdi-heart-outline'" @click="toggleFavorite" />
     </v-app-bar>
 
     <v-main>
-      <v-img v-if="recipe.imageUrl" :src="recipe.imageUrl" height="200" cover />
+      <v-img v-if="recipe.image_url" :src="resolveMediaUrl(recipe.image_url)" height="200" cover />
       <div
         v-else
         class="d-flex align-center justify-center"
-        :class="`bg-${getCategoryTheme(recipe.category).bg}`"
+        :class="`bg-${getCategoryTheme(recipe.category.name).bg}`"
         style="height: 200px"
       >
-        <v-icon :icon="getCategoryTheme(recipe.category).icon" :color="getCategoryTheme(recipe.category).iconColor" size="64" />
+        <v-icon :icon="getCategoryTheme(recipe.category.name).icon" :color="getCategoryTheme(recipe.category.name).iconColor" size="64" />
       </div>
 
       <v-container>
         <div class="d-flex align-center ga-2 mb-2">
-          <v-chip color="primary" size="small">{{ recipe.category }}</v-chip>
-          <span v-if="recipe.cookingTime" class="text-body-2">調理時間: {{ recipe.cookingTime }}分</span>
+          <v-chip color="primary" size="small">{{ recipe.category.name }}</v-chip>
+          <span v-if="recipe.cooking_time" class="text-body-2">調理時間: {{ recipe.cooking_time }}分</span>
           <span v-if="recipe.servings" class="text-body-2">{{ recipe.servings }}人分</span>
         </div>
 
-        <v-alert v-if="recipe.originType === 'url'" type="info" variant="tonal" density="compact" class="mb-4">
+        <v-alert v-if="recipe.origin_type === 'url'" type="info" variant="tonal" density="compact" class="mb-4">
           SNS等で見つけたレシピです。
-          <a :href="recipe.sourceUrl" target="_blank" rel="noopener">{{ recipe.sourceUrl }}</a>
+          <a :href="recipe.source_url" target="_blank" rel="noopener">{{ recipe.source_url }}</a>
         </v-alert>
 
         <template v-if="recipe.description">
@@ -85,5 +107,5 @@ function remove() {
     <BottomNav />
   </template>
 
-  <v-empty-state v-else icon="mdi-alert" title="レシピが見つかりません" />
+  <v-empty-state v-else-if="notFound" icon="mdi-alert" title="レシピが見つかりません" />
 </template>

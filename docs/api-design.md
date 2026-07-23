@@ -127,7 +127,8 @@ DRFの`PageNumberPagination`標準形式、`page_size=20`。
 | `description` | 任意 | 説明 |
 | `cooking_time` | 任意 | 調理時間（分） |
 | `servings` | 任意 | 人数分 |
-| `image` | 任意 | 画像ファイル（未送信時は既存画像を維持。v1では画像の明示的な削除機能はなし） |
+| `image` | 任意 | 画像ファイル（未送信時は既存画像を維持） |
+| `image_clear` | 任意 | `true`を送ると既存画像を削除し未設定に戻す（`image`と同時送信時は`image`が優先） |
 | `ingredients` | 任意 | `[{"name":"...","quantity":"..."}]`形式のJSON文字列。自作・URL保存どちらも任意（ワイヤーフレームの入力必須マークは`title`・`category`・`source_url`のみのため） |
 | `steps` | 任意 | 改行区切りの作り方（自作・URL保存どちらも任意） |
 
@@ -172,6 +173,5 @@ is_favorite=false
 
 ## 未確定・今後の検討事項
 
-- v1では画像の「削除して未設定に戻す」操作は未サポート（ワイヤーフレームにも該当UIがないため）。必要になればv2でPATCHに`image_clear`のようなフラグを追加する形で対応
 - カテゴリ管理用の画面（一覧・追加・編集UI）は[画面遷移図](screen-transition.md)に含まれていない。v1はDjango管理画面またはAPIを直接叩く運用とし、専用画面が必要になればv2で検討
 - `ordering`に指定できる値（`created_at` / `-created_at` / `title`）はDRFの`OrderingFilter`実装時に`ordering_fields`として明示的に許可リスト化する

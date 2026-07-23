@@ -24,7 +24,7 @@ class RecipeViewSet(viewsets.ModelViewSet):
     serializer_class = RecipeSerializer
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ["title"]
-    ordering_fields = ["created_at", "title"]
+    ordering_fields = ["created_at"]
     ordering = ["-created_at"]
 
     def get_queryset(self):

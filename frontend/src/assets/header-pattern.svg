@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72">
+  <g fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.35">
+    <!-- 湯気の立つお茶碗 -->
+    <ellipse cx="14" cy="50" rx="9" ry="2.5" />
+    <path d="M6 50 Q6 60 14 61 Q22 60 22 50" />
+    <path d="M10 46 Q8 42 10 38 Q12 35 10 32" />
+    <path d="M14 46 Q12 42 14 38 Q16 35 14 32" />
+    <path d="M18 46 Q16 42 18 38 Q20 35 18 32" />
+
+    <!-- 葉っぱ -->
+    <path d="M50 14 C50 6 60 2 66 10 C60 14 54 16 50 14 Z" />
+    <path d="M52 12 L64 8" />
+
+    <!-- お箸 -->
+    <path d="M4 4 L14 18" />
+    <path d="M8 2 L18 16" />
+
+    <!-- きらきら -->
+    <path d="M40 36 L40 44 M36 40 L44 40" />
+    <circle cx="60" cy="55" r="1.4" fill="#FFFFFF" stroke="none" />
+    <circle cx="6" cy="62" r="1.2" fill="#FFFFFF" stroke="none" />
+  </g>
+</svg>

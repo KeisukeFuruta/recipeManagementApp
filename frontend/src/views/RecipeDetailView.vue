@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { deleteRecipe, fetchRecipe, toggleRecipeFavorite } from '../api/recipes'
 import { resolveMediaUrl } from '../api/client'
 import { getCategoryTheme } from '../utils/categoryTheme'
+import AppHeader from '../components/AppHeader.vue'
 import BottomNav from '../components/BottomNav.vue'
 
 const props = defineProps({ id: { type: String, required: true } })
@@ -45,11 +46,14 @@ async function remove() {
 
 <template>
   <template v-if="recipe">
-    <v-app-bar flat color="primary">
-      <v-btn icon="mdi-arrow-left" @click="router.push({ name: 'recipe-list' })" />
-      <v-app-bar-title>{{ recipe.title }}</v-app-bar-title>
-      <v-btn :icon="recipe.is_favorite ? 'mdi-heart' : 'mdi-heart-outline'" @click="toggleFavorite" />
-    </v-app-bar>
+    <AppHeader :title="recipe.title">
+      <template #leading>
+        <v-btn icon="mdi-arrow-left" @click="router.push({ name: 'recipe-list' })" />
+      </template>
+      <template #trailing>
+        <v-btn :icon="recipe.is_favorite ? 'mdi-heart' : 'mdi-heart-outline'" @click="toggleFavorite" />
+      </template>
+    </AppHeader>
 
     <v-main>
       <v-img v-if="recipe.image_url" :src="resolveMediaUrl(recipe.image_url)" height="200" cover />

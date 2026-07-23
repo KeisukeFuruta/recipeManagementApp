@@ -17,6 +17,28 @@ AIコース（スクール）の課題として、要件定義・設計・実装
 
 詳細は[要件定義](docs/requirements.md)を参照。
 
+## デモ
+
+### レシピ新規作成（自作）
+
+![新規レシピ作成のデモ](docs/media/recipe-create-demo.gif)
+
+### お気に入り登録・一覧表示
+
+![お気に入りのデモ](docs/media/favorite-demo.gif)
+
+### 検索・カテゴリ絞り込み・並べ替え
+
+![検索・フィルタのデモ](docs/media/search-filter-demo.gif)
+
+### SNS等で見つけたレシピのURL保存
+
+![URL保存のデモ](docs/media/url-save-demo.gif)
+
+### レシピ編集（画像追加）・削除
+
+![編集・削除のデモ](docs/media/edit-delete-demo.gif)
+
 ## 技術スタック
 
 | レイヤー | 技術 |

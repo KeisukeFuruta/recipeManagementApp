@@ -1,40 +1,53 @@
 <script setup>
-import { computed, reactive } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { mockCategories, mockRecipes } from '../data/mockRecipes'
+import { fetchCategories } from '../api/categories'
+import { buildRecipeFormData, createRecipe, fetchRecipe, updateRecipe } from '../api/recipes'
+import { ApiError, resolveMediaUrl } from '../api/client'
 import BottomNav from '../components/BottomNav.vue'
 
 const props = defineProps({ id: { type: String, default: null } })
 const router = useRouter()
 
 const isEdit = computed(() => props.id !== null)
-const existing = computed(() => mockRecipes.find((r) => String(r.id) === props.id))
+const categories = ref([])
+const saving = ref(false)
+const errors = ref({})
+const existingImageUrl = ref('')
 
-const form = reactive(
-  existing.value
-    ? {
-        title: existing.value.title,
-        sourceUrl: existing.value.sourceUrl,
-        category: existing.value.category,
-        cookingTime: existing.value.cookingTime,
-        servings: existing.value.servings,
-        description: existing.value.description,
-        originType: existing.value.originType,
-        ingredients: existing.value.ingredients.map((i) => ({ ...i })),
-        steps: existing.value.steps,
-      }
-    : {
-        title: '',
-        sourceUrl: '',
-        category: null,
-        cookingTime: null,
-        servings: null,
-        description: '',
-        originType: 'own',
-        ingredients: [{ name: '', quantity: '' }],
-        steps: '',
-      },
-)
+const form = reactive({
+  title: '',
+  sourceUrl: '',
+  category: null,
+  cookingTime: null,
+  servings: null,
+  description: '',
+  originType: 'own',
+  ingredients: [{ name: '', quantity: '' }],
+  steps: '',
+  imageFile: null,
+  imageClear: false,
+})
+
+onMounted(async () => {
+  categories.value = await fetchCategories()
+
+  if (isEdit.value) {
+    const existing = await fetchRecipe(props.id)
+    form.title = existing.title
+    form.sourceUrl = existing.source_url
+    form.category = existing.category.id
+    form.cookingTime = existing.cooking_time
+    form.servings = existing.servings
+    form.description = existing.description
+    form.originType = existing.origin_type
+    form.ingredients = existing.ingredients.length
+      ? existing.ingredients.map((i) => ({ name: i.name, quantity: i.quantity }))
+      : [{ name: '', quantity: '' }]
+    form.steps = existing.steps
+    existingImageUrl.value = existing.image_url ? resolveMediaUrl(existing.image_url) : ''
+  }
+})
 
 function addIngredient() {
   form.ingredients.push({ name: '', quantity: '' })
@@ -44,9 +57,33 @@ function removeIngredient(index) {
   form.ingredients.splice(index, 1)
 }
 
-function save() {
-  // バックエンド未実装のため、保存は行わず一覧に戻るのみ。
-  router.push(isEdit.value ? { name: 'recipe-detail', params: { id: props.id } } : { name: 'recipe-list' })
+function onImageChange(files) {
+  form.imageFile = Array.isArray(files) ? files[0] : files
+  if (form.imageFile) form.imageClear = false
+}
+
+function removeExistingImage() {
+  form.imageClear = true
+}
+
+async function save() {
+  saving.value = true
+  errors.value = {}
+  try {
+    const formData = buildRecipeFormData(form)
+    const saved = isEdit.value
+      ? await updateRecipe(props.id, formData)
+      : await createRecipe(formData)
+    router.push({ name: 'recipe-detail', params: { id: saved.id } })
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 400) {
+      errors.value = e.data || {}
+    } else {
+      throw e
+    }
+  } finally {
+    saving.value = false
+  }
 }
 </script>
 
@@ -64,7 +101,15 @@ function save() {
       </v-btn-toggle>
 
       <v-form @submit.prevent="save">
-        <v-text-field v-model="form.title" label="タイトル" variant="outlined" density="comfortable" required class="mb-2" />
+        <v-text-field
+          v-model="form.title"
+          label="タイトル"
+          variant="outlined"
+          density="comfortable"
+          required
+          :error-messages="errors.title"
+          class="mb-2"
+        />
 
         <v-text-field
           v-if="form.originType === 'url'"
@@ -73,18 +118,43 @@ function save() {
           variant="outlined"
           density="comfortable"
           required
+          :error-messages="errors.source_url"
           class="mb-2"
         />
 
-        <v-file-input label="画像" variant="outlined" density="comfortable" prepend-icon="mdi-camera" class="mb-2" />
+        <div v-if="existingImageUrl && !form.imageClear" class="mb-2">
+          <v-img :src="existingImageUrl" height="140" cover rounded class="mb-1" />
+          <v-btn
+            size="small"
+            variant="text"
+            color="error"
+            prepend-icon="mdi-image-remove"
+            @click="removeExistingImage"
+          >
+            画像を削除
+          </v-btn>
+        </div>
+
+        <v-file-input
+          label="画像"
+          variant="outlined"
+          density="comfortable"
+          prepend-icon="mdi-camera"
+          accept="image/*"
+          @update:model-value="onImageChange"
+          class="mb-2"
+        />
 
         <v-select
           v-model="form.category"
-          :items="mockCategories"
+          :items="categories"
+          item-title="name"
+          item-value="id"
           label="カテゴリ"
           variant="outlined"
           density="comfortable"
           required
+          :error-messages="errors.category_id"
           class="mb-2"
         />
 
@@ -110,7 +180,7 @@ function save() {
         </div>
         <v-textarea v-model="form.steps" variant="outlined" density="comfortable" rows="4" class="mb-4" />
 
-        <v-btn type="submit" color="primary" block size="large">保存する</v-btn>
+        <v-btn type="submit" color="primary" block size="large" :loading="saving">保存する</v-btn>
       </v-form>
     </v-container>
   </v-main>

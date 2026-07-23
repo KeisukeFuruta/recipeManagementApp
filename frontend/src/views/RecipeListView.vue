@@ -1,7 +1,9 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { mockCategories, mockRecipes } from '../data/mockRecipes'
+import { fetchCategories } from '../api/categories'
+import { fetchRecipes, toggleRecipeFavorite } from '../api/recipes'
+import { resolveMediaUrl } from '../api/client'
 import { getCategoryTheme } from '../utils/categoryTheme'
 import BottomNav from '../components/BottomNav.vue'
 
@@ -11,6 +13,13 @@ const router = useRouter()
 const search = ref('')
 const category = ref(null)
 const tab = ref(route.query.favorite === 'true' ? 'favorite' : 'all')
+
+const categories = ref([])
+const recipes = ref([])
+const loading = ref(false)
+const page = ref(1)
+const totalCount = ref(0)
+const totalPages = computed(() => Math.max(1, Math.ceil(totalCount.value / 20)))
 
 watch(
   () => route.query.favorite,
@@ -23,17 +32,53 @@ watch(tab, (value) => {
   router.replace({ name: 'recipe-list', query: value === 'favorite' ? { favorite: 'true' } : {} })
 })
 
-const filteredRecipes = computed(() =>
-  mockRecipes.filter((recipe) => {
-    if (tab.value === 'favorite' && !recipe.isFavorite) return false
-    if (category.value && recipe.category !== category.value) return false
-    if (search.value && !recipe.title.includes(search.value)) return false
-    return true
-  }),
-)
+async function loadRecipes() {
+  loading.value = true
+  try {
+    const data = await fetchRecipes({
+      search: search.value,
+      categoryId: category.value,
+      favorite: tab.value === 'favorite',
+      page: page.value,
+    })
+    recipes.value = data.results
+    totalCount.value = data.count
+  } finally {
+    loading.value = false
+  }
+}
 
-function toggleFavorite(recipe) {
-  recipe.isFavorite = !recipe.isFavorite
+function resetPageAndLoad() {
+  // pageが既に1なら代入してもwatch(page)が発火しないため、その場合だけ明示的にロードする
+  if (page.value === 1) {
+    loadRecipes()
+  } else {
+    page.value = 1
+  }
+}
+
+let debounceTimer = null
+watch(search, () => {
+  clearTimeout(debounceTimer)
+  debounceTimer = setTimeout(resetPageAndLoad, 300)
+})
+
+watch([category, tab], resetPageAndLoad)
+watch(page, loadRecipes)
+
+onMounted(async () => {
+  categories.value = await fetchCategories()
+  await loadRecipes()
+})
+
+async function toggleFavorite(recipe) {
+  const next = !recipe.is_favorite
+  recipe.is_favorite = next
+  try {
+    await toggleRecipeFavorite(recipe.id, next)
+  } catch (e) {
+    recipe.is_favorite = !next
+  }
 }
 </script>
 
@@ -56,7 +101,9 @@ function toggleFavorite(recipe) {
       />
       <v-select
         v-model="category"
-        :items="mockCategories"
+        :items="categories"
+        item-title="name"
+        item-value="id"
         label="カテゴリ"
         density="comfortable"
         variant="outlined"
@@ -70,25 +117,25 @@ function toggleFavorite(recipe) {
         <v-tab value="favorite">お気に入り</v-tab>
       </v-tabs>
 
-      <v-row v-if="filteredRecipes.length">
-        <v-col v-for="recipe in filteredRecipes" :key="recipe.id" cols="6">
+      <v-row v-if="recipes.length">
+        <v-col v-for="recipe in recipes" :key="recipe.id" cols="6">
           <v-card :to="{ name: 'recipe-detail', params: { id: recipe.id } }">
-            <v-img v-if="recipe.imageUrl" :src="recipe.imageUrl" height="120" cover />
+            <v-img v-if="recipe.image_url" :src="resolveMediaUrl(recipe.image_url)" height="120" cover />
             <div
               v-else
               class="d-flex align-center justify-center"
-              :class="`bg-${getCategoryTheme(recipe.category).bg}`"
+              :class="`bg-${getCategoryTheme(recipe.category.name).bg}`"
               style="height: 120px"
             >
-              <v-icon :icon="getCategoryTheme(recipe.category).icon" :color="getCategoryTheme(recipe.category).iconColor" size="40" />
+              <v-icon :icon="getCategoryTheme(recipe.category.name).icon" :color="getCategoryTheme(recipe.category.name).iconColor" size="40" />
             </div>
             <v-card-item>
               <v-card-title class="text-body-1">{{ recipe.title }}</v-card-title>
               <v-card-subtitle class="d-flex align-center justify-space-between">
-                {{ recipe.category }}
+                {{ recipe.category.name }}
                 <v-btn
-                  :icon="recipe.isFavorite ? 'mdi-heart' : 'mdi-heart-outline'"
-                  :color="recipe.isFavorite ? 'red' : 'grey'"
+                  :icon="recipe.is_favorite ? 'mdi-heart' : 'mdi-heart-outline'"
+                  :color="recipe.is_favorite ? 'red' : 'grey'"
                   variant="text"
                   size="small"
                   @click.stop.prevent="toggleFavorite(recipe)"
@@ -99,10 +146,17 @@ function toggleFavorite(recipe) {
         </v-col>
       </v-row>
       <v-empty-state
-        v-else
+        v-else-if="!loading"
         icon="mdi-food-off"
         title="レシピが見つかりません"
         text="検索条件を変えてみてください"
+      />
+
+      <v-pagination
+        v-if="totalPages > 1"
+        v-model="page"
+        :length="totalPages"
+        class="mt-4"
       />
     </v-container>
   </v-main>

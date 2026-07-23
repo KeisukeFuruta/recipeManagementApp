@@ -22,8 +22,15 @@ class RecipeSerializer(serializers.ModelSerializer):
     category_id = serializers.PrimaryKeyRelatedField(
         source="category", queryset=Category.objects.all(), write_only=True
     )
+    is_favorite = serializers.BooleanField(required=False)
+    # モデル側のdefault=OWNを引き継ぐと必須項目でなくなり、PUTで省略した際に
+    # 既存値が意図せずownへ上書きされてしまうため、defaultなしで明示的に必須宣言する。
+    origin_type = serializers.ChoiceField(choices=Recipe.OriginType.choices)
     image = serializers.ImageField(
         write_only=True, required=False, allow_null=True
+    )
+    image_clear = serializers.BooleanField(
+        write_only=True, required=False, default=False
     )
     image_url = serializers.SerializerMethodField()
     ingredients = IngredientSerializer(many=True, read_only=True)
@@ -41,6 +48,7 @@ class RecipeSerializer(serializers.ModelSerializer):
             "category_id",
             "is_favorite",
             "image",
+            "image_clear",
             "image_url",
             "origin_type",
             "source_url",
@@ -97,6 +105,7 @@ class RecipeSerializer(serializers.ModelSerializer):
         )
 
     def create(self, validated_data):
+        validated_data.pop("image_clear", None)
         ingredients_raw = self.initial_data.get("ingredients")
         recipe = Recipe.objects.create(**validated_data)
         if ingredients_raw:
@@ -105,6 +114,18 @@ class RecipeSerializer(serializers.ModelSerializer):
         return recipe
 
     def update(self, instance, validated_data):
+        image_clear = validated_data.pop("image_clear", False)
+        if image_clear and "image" not in validated_data:
+            instance.image.delete(save=False)
+
+        # DRFのBooleanFieldはHTMLフォーム入力（multipart）を特別扱いし、
+        # キー自体が無い場合を「チェックボックス未選択」とみなしてFalseを補完する。
+        # そのため、お気に入りトグル以外の更新（編集フォームの保存等）でis_favorite
+        # を送らなかった場合、意図せずお気に入りが解除されてしまう。
+        # 実際に送信されたか（initial_data）を見て、送られていなければ既存値を保持する。
+        if "is_favorite" not in self.initial_data:
+            validated_data.pop("is_favorite", None)
+
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
         instance.save()

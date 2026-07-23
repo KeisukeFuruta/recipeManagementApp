@@ -146,6 +146,21 @@ CORS_ALLOWED_ORIGINS = [
 ]
 ```
 
+### 7. テストの実行
+
+```bash
+cd backend
+source venv/bin/activate
+python manage.py test recipes
+```
+
+Djangoのテストランナーはテスト用に`test_recipe_app`という別DBを作成する。`docker-compose.yml`のMySQLコンテナはデフォルトで`MYSQL_DATABASE`（`recipe_app`）にしか権限を付与しないため、初回のみ以下でテストDBに対する権限を付与する必要がある（コンテナを作り直した場合も再実行が必要）。
+
+```bash
+docker exec <mysqlコンテナ名> mysql -uroot -proot -e \
+  "GRANT ALL PRIVILEGES ON \`test_recipe_app\`.* TO 'recipe_app'@'%'; FLUSH PRIVILEGES;"
+```
+
 ## 未確定・今後の検討事項
 
 - 本番（AWS RDS）向けの環境変数値・シークレット管理方法（AWS Secrets Manager等）は、[要件定義](requirements.md)の方針通り「AWS構成は意図的に最後に着手する」ため、AWS接続フェーズで別途検討する
@@ -157,3 +172,5 @@ CORS_ALLOWED_ORIGINS = [
 - `ImageField`使用のため`Pillow`を追加（上記`requirements.txt`に反映済み）
 - カテゴリのseedデータはdata migrationではなく`recipes/fixtures/categories_seed.json`のfixtureとして実装し、`loaddata`で投入する方式にした
 - 404エラーのレスポンスをAPI設計書の例（`{"detail": "見つかりませんでした。"}`）に合わせるため、DRFのデフォルト例外ハンドラを`recipes/exceptions.py`でラップしている
+- テストコードは`recipes/tests/`配下に`test_models.py`（モデルの制約・挙動）・`test_serializers.py`（バリデーション・作成更新ロジック）・`test_views.py`（APIエンドポイントのHTTP結合テスト）の3ファイルに分割した。実コードの構成（`models.py`/`serializers.py`/`views.py`）にそのまま対応させている
+- Djangoのテスト実行にはMySQLテスト用DBへの追加権限付与が必要だった（上記「7. テストの実行」参照）

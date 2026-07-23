@@ -40,22 +40,12 @@ AIコース（スクール）の課題として、要件定義・設計・実装
 4. ~~フロントエンドの実装（ダミーデータで画面イメージを確認。バックエンド未接続）~~ → 完了
 5. ~~バックエンド設計ドキュメント（画面遷移図・API設計等）の作成~~ → 完了
 6. ~~バックエンドのプロジェクトセットアップ・API実装（Django + DRF）~~ → 完了（`backend/`）
-7. フロントエンドとバックエンドの接続（ダミーデータを実データに置き換え） ← 今ここ
-8. AWS構成（RDS・S3・デプロイ方法）の設計・接続（意図的に最後に着手する方針）
-
-## セットアップ（フロントエンド）
-
-```
-cd frontend
-npm install
-npm run dev
-```
-
-`http://localhost:5173` で起動する（ポートは[技術スタック](docs/tech-stack.md)参照）。バックエンド未接続のため、表示されるレシピは`frontend/src/data/mockRecipes.js`のダミーデータ。
+7. ~~フロントエンドとバックエンドの接続（ダミーデータを実データに置き換え）~~ → 完了
+8. AWS構成（RDS・S3・デプロイ方法）の設計・接続（意図的に最後に着手する方針） ← 今ここ
 
 ## セットアップ（バックエンド）
 
-手順の詳細は[バックエンド環境構築手順](docs/backend-setup.md)を参照。
+フロントエンドは実データをAPI経由で取得するため、先にバックエンドを起動しておく。手順の詳細は[バックエンド環境構築手順](docs/backend-setup.md)を参照。
 
 ```
 cd backend
@@ -69,6 +59,16 @@ python manage.py runserver 0.0.0.0:8000
 ```
 
 `http://localhost:8000/api/` でAPIが起動する。
+
+## セットアップ（フロントエンド）
+
+```
+cd frontend
+npm install
+npm run dev
+```
+
+`http://localhost:5173` で起動する（ポートは[技術スタック](docs/tech-stack.md)参照）。APIの接続先は`frontend/.env`の`VITE_API_BASE_URL`（デフォルト`http://localhost:8000/api`）で設定する。
 
 ## ドキュメント
 

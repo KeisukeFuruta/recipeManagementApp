@@ -64,9 +64,12 @@ echo "=== セットアップ完了（Docker導入・repo cloneのみ。アプリ
 }
 
 # Elastic IP（再起動してもIPが変わらないように固定する）
-resource "aws_eip" "main" {
-  instance = aws_instance.main.id
-  domain   = "vpc"
-
-  tags = { Name = "${var.project_name}-eip" }
-}
+# ※ コスト一時停止のため無効化中。EC2停止中もEIPを保持すると課金対象になるため解放した。
+#   再開する場合はこのブロックのコメントを外し、outputs.tfも合わせて戻してterraform applyする
+#   （再割り当てにより、再開後のパブリックIPは変わる点に注意。security groupのIP許可設定は影響を受けない）
+# resource "aws_eip" "main" {
+#   instance = aws_instance.main.id
+#   domain   = "vpc"
+#
+#   tags = { Name = "${var.project_name}-eip" }
+# }
